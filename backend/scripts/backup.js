@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
 
 const fs = require("fs");
 const path = require("path");
@@ -59,8 +59,20 @@ const environment = {
   ),
 };
 
+const windowsPgDumpCandidates = [
+  "C:\\Program Files\\PostgreSQL\\18\\bin\\pg_dump.exe",
+  "C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe",
+  "C:\\Program Files\\PostgreSQL\\16\\bin\\pg_dump.exe",
+];
+
+const pgDumpExecutable = process.env.PG_DUMP_PATH
+  || (process.platform === "win32"
+    ? windowsPgDumpCandidates.find((candidate) => fs.existsSync(candidate))
+    : null)
+  || "pg_dump";
+
 execFile(
-  "pg_dump",
+  pgDumpExecutable,
   argumentsList,
   {
     env: environment,

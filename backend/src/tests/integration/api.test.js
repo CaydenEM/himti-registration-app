@@ -5,10 +5,10 @@ const bcrypt = require('bcrypt');
 
 describe('API Integration Tests', () => {
   const testSuffix = Date.now();
-  const testDivisionName = `Test Division ${testSuffix}`;
+  const testDivisionNames = [1, 2, 3].map((priority) => `Test Division ${priority} ${testSuffix}`);
   let applicantToken;
   let adminToken;
-  let testDivisionId;
+  let testDivisionIds;
   let createdApplicationId;
 
   const testApplicant = {
@@ -31,10 +31,15 @@ describe('API Integration Tests', () => {
   beforeAll(async () => {
     // create test division
     const divisionResult = await pool.query(
-      'INSERT INTO divisions (name, description) VALUES ($1, $2) RETURNING id',
-      [testDivisionName, 'For integration testing']
+      `INSERT INTO divisions (name, description)
+       SELECT name, 'For integration testing'
+       FROM unnest($1::text[]) AS name
+       RETURNING id, name`,
+      [testDivisionNames]
     );
-    testDivisionId = divisionResult.rows[0].id;
+    testDivisionIds = testDivisionNames.map(
+      (name) => divisionResult.rows.find((row) => row.name === name).id
+    );
 
     // create test admin
     const passwordHash = await bcrypt.hash(testAdmin.password, 10);
@@ -67,8 +72,8 @@ describe('API Integration Tests', () => {
     await pool.query('DELETE FROM users WHERE email = ANY($1::text[])', [
       [testApplicant.email, testAdmin.email],
     ]);
-    if (testDivisionId) {
-      await pool.query('DELETE FROM divisions WHERE id = $1', [testDivisionId]);
+    if (testDivisionIds?.length) {
+      await pool.query('DELETE FROM divisions WHERE id = ANY($1::uuid[])', [testDivisionIds]);
     }
   });
 
@@ -150,16 +155,22 @@ describe('API Integration Tests', () => {
       const res = await request(app).get('/api/v1/divisions');
       expect(res.statusCode).toEqual(200);
       expect(res.body.data.length).toBeGreaterThan(0);
-      expect(res.body.data.some(d => d.name === testDivisionName)).toBe(true);
+      expect(res.body.data.some(d => d.name === testDivisionNames[0])).toBe(true);
     });
   });
 
   describe('4. Applicant Application Flows', () => {
     const appData = {
+      gpa: 3.75,
+      lineId: 'test_line_id',
       motivation: "Test motivation string must be at least 20 chars.",
       reasonForJoining: "Test reason string must be at least 20 chars.",
+      reasonForJoining2: "Second-priority reason must also be long enough.",
+      reasonForJoining3: "Third-priority reason must also be long enough.",
       relevantSkills: "JavaScript, React",
-      timeCommitmentAgreed: true
+      timeCommitmentAgreed: true,
+      cvUrl: 'https://example.com/cv.pdf',
+      commitmentLetterUrl: 'https://example.com/commitment.pdf'
     };
 
     it('should return an empty result before an application is submitted', async () => {
@@ -176,7 +187,12 @@ describe('API Integration Tests', () => {
       const res = await request(app)
         .post('/api/v1/applications')
         .set('Authorization', `Bearer ${applicantToken}`)
-        .send({ ...appData, divisionId: testDivisionId });
+        .send({
+          ...appData,
+          divisionId: testDivisionIds[0],
+          divisionId2: testDivisionIds[1],
+          divisionId3: testDivisionIds[2]
+        });
       
       expect(res.statusCode).toEqual(201);
       expect(res.body.success).toBe(true);
@@ -188,7 +204,12 @@ describe('API Integration Tests', () => {
       const res = await request(app)
         .post('/api/v1/applications')
         .set('Authorization', `Bearer ${applicantToken}`)
-        .send({ ...appData, divisionId: testDivisionId });
+        .send({
+          ...appData,
+          divisionId: testDivisionIds[0],
+          divisionId2: testDivisionIds[1],
+          divisionId3: testDivisionIds[2]
+        });
       
       expect(res.statusCode).toEqual(409);
       expect(res.body.code).toBe('APPLICATION_ALREADY_EXISTS');
@@ -201,6 +222,8 @@ describe('API Integration Tests', () => {
       
       expect(res.statusCode).toEqual(200);
       expect(res.body.data.status).toBe('PENDING');
+      expect(res.body.data.division_name_2).toBe(testDivisionNames[1]);
+      expect(res.body.data.division_name_3).toBe(testDivisionNames[2]);
     });
 
     it('should allow editing pending application', async () => {

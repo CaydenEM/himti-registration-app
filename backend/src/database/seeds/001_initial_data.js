@@ -7,23 +7,36 @@ async function seed(client) {
 
     // seed divisions
     const divisions = [
-      { name: 'Technology', description: 'Focuses on software and hardware development.' },
-      { name: 'Education', description: 'Handles academic and learning initiatives.' },
-      { name: 'Human Resources', description: 'Manages member relations and development.' },
-      { name: 'Public Relations', description: 'Handles internal and external communications.' },
-      { name: 'Creative and Design', description: 'Manages design, branding, and multimedia.' },
-      { name: 'Event', description: 'Organizes and executes HIMTI events.' },
-      { name: 'Other', description: 'Other divisions not explicitly categorized.' }
+      { name: 'Academic Event', commissionNumber: 1, commissionName: 'Education', description: 'Plans and executes academic events for HIMTI members.' },
+      { name: 'Responsi', commissionNumber: 1, commissionName: 'Education', description: 'Supports academic mentoring and learning activities.' },
+      { name: 'Publication & Marketing', commissionNumber: 2, commissionName: 'Relation Expansion', description: 'Manages publication, promotion, and external communication.' },
+      { name: 'HIMTI Care', commissionNumber: 2, commissionName: 'Relation Expansion', description: 'Runs social initiatives and community engagement.' },
+      { name: 'Web Development', commissionNumber: 3, commissionName: 'Research & Development', description: 'Develops and maintains HIMTI web products.' },
+      { name: 'Creative & Design', commissionNumber: 3, commissionName: 'Research & Development', description: 'Creates visual, branding, and multimedia assets.' },
+      { name: 'Supervisor', commissionNumber: 4, commissionName: 'Resource & Development', description: 'Supports operational supervision and member coordination.' },
+      { name: 'Human Resource Development', commissionNumber: 4, commissionName: 'Resource & Development', description: 'Develops members and manages internal relations.' }
     ];
 
     for (const div of divisions) {
       await client.query(
-        `INSERT INTO divisions (name, description) 
-         VALUES ($1, $2) 
-         ON CONFLICT (name) DO NOTHING`,
-        [div.name, div.description]
+        `INSERT INTO divisions (name, commission_number, commission_name, description)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (name) DO UPDATE SET
+           commission_number = EXCLUDED.commission_number,
+           commission_name = EXCLUDED.commission_name,
+           description = EXCLUDED.description,
+           is_active = TRUE`,
+        [div.name, div.commissionNumber, div.commissionName, div.description]
       );
     }
+
+    await client.query(
+      `UPDATE divisions
+       SET is_active = FALSE
+       WHERE commission_number IS NULL
+         AND name = ANY($1::text[])`,
+      [['Technology', 'Education', 'Human Resources', 'Public Relations', 'Creative and Design', 'Event', 'Other']]
+    );
     console.log('Divisions seeded.');
 
     // seed admin

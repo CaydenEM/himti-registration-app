@@ -8,7 +8,7 @@ Express and PostgreSQL backend for the HIMTI membership application portal. It p
 - Password hashing with bcrypt.
 - Applicant profile retrieval and updates.
 - Active HIMTI division listing.
-- One application per applicant, editable while its status is `PENDING`.
+- One application per applicant with three ranked division choices, editable while its status is `PENDING`.
 - Administrator statistics, search, filtering, detail review, approval, and rejection.
 - Zod request validation and consistent JSON errors.
 - Helmet, CORS, request logging, and rate limiting for authentication routes.
@@ -96,7 +96,7 @@ The schema contains:
 
 - `users`
 - `divisions`
-- `himti_applications`
+- `himti_applications` (personal application data, three priorities, answers, document links, and review state)
 - `migrations`
 
 Migration files live in `src/database/migrations`. Seed modules live in `src/database/seeds`.
@@ -182,9 +182,9 @@ All routes are prefixed with `/api/v1`.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| `POST` | `/applications` | Applicant | Submit an application |
+| `POST` | `/applications` | Applicant | Submit the five-section application with three division priorities |
 | `GET` | `/applications/me` | Applicant | Retrieve the application; returns `data: null` when none exists |
-| `PATCH` | `/applications/me` | Applicant | Edit a pending application |
+| `PATCH` | `/applications/me` | Applicant | Edit the sections of a pending application |
 
 ### Administration
 
@@ -199,7 +199,7 @@ Admin list query parameters include `page`, `limit`, `search`, `status`, `divisi
 
 ## Seed data
 
-`npm run seed` is safe to rerun. It inserts missing divisions and ensures these accounts exist:
+`npm run seed` is safe to rerun. It inserts the eight HIMTI divisions under their four commissions and ensures these accounts exist:
 
 - Administrator: values come from the `ADMIN_*` environment variables.
 - Demo applicant: `user@binus.ac.id` with the local demo password defined by the seed module.
@@ -237,6 +237,8 @@ The integration suite currently covers 20 authentication, validation, profile/ap
 | `npm run seed` | Apply idempotent seed modules |
 | `npm run db:backup` | Create a PostgreSQL dump under `backups/` |
 | `npm run migrate:down` | **Destructive:** drop all application tables and enum types |
+
+On Windows, the backup script automatically checks standard PostgreSQL 16–18 installation paths. Set `PG_DUMP_PATH` to the full `pg_dump.exe` path when PostgreSQL is installed elsewhere.
 
 ## Architecture
 
@@ -287,6 +289,6 @@ Confirm the backend runs on port `5000`, the frontend runs on port `5173`, and `
 - Never commit `.env`, database dumps, JWT secrets, or production credentials.
 - Use a long random `JWT_SECRET` and strong administrator password outside local development.
 - Keep PostgreSQL password authentication enabled; do not leave local `trust` rules in `pg_hba.conf`.
-- File uploads, including CV storage, are not implemented. The admin **Review CV** control currently opens the complete application review modal and its submitted links.
+- Binary file uploads are not implemented. Applicants provide public-view CV and signed commitment-letter URLs; the admin **Review CV** control opens the submitted CV link.
 - Email verification, password reset, token revocation, and notifications are not implemented.
 - Review deployment-specific SSL, reverse-proxy, logging, CORS, and rate-limit settings before production use.

@@ -5,29 +5,39 @@ class ApplicationRepository {
     const {
       userId,
       divisionId,
+      divisionId2,
+      divisionId3,
+      gpa,
+      lineId,
       motivation,
       reasonForJoining,
+      reasonForJoining2,
+      reasonForJoining3,
       relevantSkills,
       organizationalExperience,
       timeCommitmentAgreed,
       portfolioUrl,
+      cvUrl,
       linkedinUrl,
       githubUrl,
+      commitmentLetterUrl,
       additionalNotes,
     } = applicationData;
 
     const result = await pool.query(
       `INSERT INTO himti_applications (
-        user_id, division_id, motivation, reason_for_joining, relevant_skills,
+        user_id, division_id, division_id_2, division_id_3, gpa, line_id,
+        motivation, reason_for_joining, reason_for_joining_2, reason_for_joining_3, relevant_skills,
         organizational_experience, time_commitment_agreed, portfolio_url,
-        linkedin_url, github_url, additional_notes
+        cv_url, linkedin_url, github_url, commitment_letter_url, additional_notes
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
       ) RETURNING id, status, submitted_at`,
       [
-        userId, divisionId, motivation, reasonForJoining, relevantSkills,
-        organizationalExperience, timeCommitmentAgreed, portfolioUrl,
-        linkedinUrl, githubUrl, additionalNotes
+        userId, divisionId, divisionId2, divisionId3, gpa, lineId,
+        motivation, reasonForJoining, reasonForJoining2, reasonForJoining3, relevantSkills,
+        organizationalExperience, timeCommitmentAgreed, portfolioUrl, cvUrl,
+        linkedinUrl, githubUrl, commitmentLetterUrl, additionalNotes
       ]
     );
 
@@ -37,13 +47,19 @@ class ApplicationRepository {
   async findByUserId(userId) {
     const result = await pool.query(
       `SELECT 
-        a.id, a.motivation, a.reason_for_joining, a.relevant_skills,
-        a.organizational_experience, a.portfolio_url, a.linkedin_url, a.github_url,
+        a.id, a.gpa, a.line_id, a.motivation, a.reason_for_joining,
+        a.reason_for_joining_2, a.reason_for_joining_3, a.relevant_skills,
+        a.organizational_experience, a.portfolio_url, a.cv_url, a.linkedin_url, a.github_url,
+        a.commitment_letter_url,
         a.additional_notes, a.time_commitment_agreed, a.status, a.admin_note,
         a.submitted_at, a.reviewed_at,
-        d.id as division_id, d.name as division_name
+        d1.id as division_id, d1.name as division_name,
+        d2.id as division_id_2, d2.name as division_name_2,
+        d3.id as division_id_3, d3.name as division_name_3
        FROM himti_applications a
-       JOIN divisions d ON a.division_id = d.id
+       JOIN divisions d1 ON a.division_id = d1.id
+       LEFT JOIN divisions d2 ON a.division_id_2 = d2.id
+       LEFT JOIN divisions d3 ON a.division_id_3 = d3.id
        WHERE a.user_id = $1`,
       [userId]
     );
@@ -53,13 +69,21 @@ class ApplicationRepository {
   async updatePendingApplication(id, updateData) {
     const fieldMap = {
       divisionId: 'division_id',
+      divisionId2: 'division_id_2',
+      divisionId3: 'division_id_3',
+      gpa: 'gpa',
+      lineId: 'line_id',
       motivation: 'motivation',
       reasonForJoining: 'reason_for_joining',
+      reasonForJoining2: 'reason_for_joining_2',
+      reasonForJoining3: 'reason_for_joining_3',
       relevantSkills: 'relevant_skills',
       organizationalExperience: 'organizational_experience',
       portfolioUrl: 'portfolio_url',
+      cvUrl: 'cv_url',
       linkedinUrl: 'linkedin_url',
       githubUrl: 'github_url',
+      commitmentLetterUrl: 'commitment_letter_url',
       additionalNotes: 'additional_notes',
     };
     const updates = Object.entries(fieldMap)
@@ -153,7 +177,7 @@ class ApplicationRepository {
 
     const query = `
       SELECT 
-        a.id as application_id, a.status, a.submitted_at,
+        a.id as application_id, a.status, a.submitted_at, a.cv_url,
         u.id as user_id, u.full_name, u.nim, u.email,
         d.name as division_name
       FROM himti_applications a
@@ -195,16 +219,22 @@ class ApplicationRepository {
   async findByIdWithDetails(id) {
     const result = await pool.query(
       `SELECT 
-        a.id as application_id, a.motivation, a.reason_for_joining, a.relevant_skills,
-        a.organizational_experience, a.portfolio_url, a.linkedin_url, a.github_url,
+        a.id as application_id, a.gpa, a.line_id, a.motivation, a.reason_for_joining,
+        a.reason_for_joining_2, a.reason_for_joining_3, a.relevant_skills,
+        a.organizational_experience, a.portfolio_url, a.cv_url, a.linkedin_url, a.github_url,
+        a.commitment_letter_url,
         a.additional_notes, a.status, a.admin_note, a.submitted_at, a.reviewed_at,
         u.id as user_id, u.full_name, u.nim, u.email, u.phone, u.study_program,
         u.intake_year, u.campus, u.instagram_username,
-        d.name as division_name,
+        d1.id as division_id, d1.name as division_name,
+        d2.id as division_id_2, d2.name as division_name_2,
+        d3.id as division_id_3, d3.name as division_name_3,
         r.full_name as reviewer_name
        FROM himti_applications a
        JOIN users u ON a.user_id = u.id
-       JOIN divisions d ON a.division_id = d.id
+       JOIN divisions d1 ON a.division_id = d1.id
+       LEFT JOIN divisions d2 ON a.division_id_2 = d2.id
+       LEFT JOIN divisions d3 ON a.division_id_3 = d3.id
        LEFT JOIN users r ON a.reviewed_by = r.id
        WHERE a.id = $1`,
       [id]

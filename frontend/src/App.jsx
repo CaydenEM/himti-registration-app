@@ -27,7 +27,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
 
           {/* Protected with Navbar */}
-          <Route path="/dashboard" element={<ProtectedRoute><Navbar /><UserDashboard /></ProtectedRoute>} />
+          <Route path="/dashboard" element={<ProtectedRoute userOnly><Navbar /><UserDashboard /></ProtectedRoute>} />
           <Route path="/apply" element={<ProtectedRoute userOnly><Navbar /><Apply /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Navbar /><Profile /></ProtectedRoute>} />
           <Route path="/faq" element={<><Navbar /><FAQ /></>} />

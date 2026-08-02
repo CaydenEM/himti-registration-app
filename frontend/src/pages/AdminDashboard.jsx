@@ -190,11 +190,18 @@ export default function AdminDashboard() {
                 <InfoRow label="Intake Year" value={detailApp.intake_year} />
                 <InfoRow label="Campus" value={detailApp.campus} />
                 <InfoRow label="Instagram" value={detailApp.instagram_username} />
+                <InfoRow label="GPA / IPK" value={detailApp.gpa} />
+                <InfoRow label="LINE ID" value={detailApp.line_id} />
               </div>
 
               <div className="border-t border-white/[6%] pt-4">
                 <h3 className="text-sm font-semibold text-white mb-3">Division Choices</h3>
                 <InfoRow label="1st Priority" value={detailApp.division_name} />
+                <InfoRow label="Reason for 1st Priority" value={detailApp.reason_for_joining} long />
+                <InfoRow label="2nd Priority" value={detailApp.division_name_2} />
+                <InfoRow label="Reason for 2nd Priority" value={detailApp.reason_for_joining_2} long />
+                <InfoRow label="3rd Priority" value={detailApp.division_name_3} />
+                <InfoRow label="Reason for 3rd Priority" value={detailApp.reason_for_joining_3} long />
                 <InfoRow label="Admin Note" value={detailApp.admin_note} />
                 <InfoRow label="Status" value={detailApp.status} />
                 {detailApp.reviewed_at && <InfoRow label="Reviewed At" value={formatDate(detailApp.reviewed_at)} />}
@@ -203,7 +210,6 @@ export default function AdminDashboard() {
               <div className="border-t border-white/[6%] pt-4">
                 <h3 className="text-sm font-semibold text-white mb-3">Application Answers</h3>
                 <InfoRow label="Motivation" value={detailApp.motivation} long />
-                <InfoRow label="Reason for Joining" value={detailApp.reason_for_joining} long />
                 <InfoRow label="Relevant Skills" value={detailApp.relevant_skills} long />
                 <InfoRow label="Organizational Experience" value={detailApp.organizational_experience} long />
                 <InfoRow label="Additional Notes" value={detailApp.additional_notes} long />
@@ -211,6 +217,8 @@ export default function AdminDashboard() {
 
               <div className="border-t border-white/[6%] pt-4">
                 <h3 className="text-sm font-semibold text-white mb-3">Links</h3>
+                <LinkRow label="CV" url={detailApp.cv_url} />
+                <LinkRow label="Commitment Letter" url={detailApp.commitment_letter_url} />
                 <LinkRow label="Portfolio" url={detailApp.portfolio_url} />
                 <LinkRow label="LinkedIn" url={detailApp.linkedin_url} />
                 <LinkRow label="GitHub" url={detailApp.github_url} />
@@ -254,7 +262,7 @@ export default function AdminDashboard() {
 }
 
 function InfoRow({ label, value, long }) {
-  if (!value) return null
+  if (value === null || value === undefined || value === '') return null
   return (
     <div className="mb-2">
       <p className="text-xs text-zinc-500 mb-0.5">{label}</p>
@@ -318,9 +326,16 @@ function ApplicantsTable({ applications, onAction, onView, compact }) {
                 )}
               </td>
               <td className="px-4 py-3.5 text-right">
-                <Button size="sm" variant="secondary" onClick={() => onView(a.application_id)}>
-                  <FileText className="h-3.5 w-3.5" /> Review CV
-                </Button>
+                {a.cv_url ? (
+                  <a href={a.cv_url} target="_blank" rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-zinc-800/60 px-3 py-1.5 text-xs font-medium text-zinc-100 transition-colors hover:bg-zinc-700/60">
+                    <FileText className="h-3.5 w-3.5" /> Review CV
+                  </a>
+                ) : (
+                  <Button size="sm" variant="secondary" onClick={() => onView(a.application_id)}>
+                    <FileText className="h-3.5 w-3.5" /> Review Details
+                  </Button>
+                )}
               </td>
             </tr>
           ))}

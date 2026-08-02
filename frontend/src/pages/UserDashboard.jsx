@@ -41,7 +41,7 @@ export default function UserDashboard() {
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-white">My Application</h1>
           <p className="text-sm text-zinc-500 mt-1">
-            {app ? `Applied to ${app.division_name}` : 'You have not applied yet'}
+            {app ? `First priority: ${app.division_name}` : 'You have not applied yet'}
           </p>
         </div>
 
@@ -97,7 +97,9 @@ export default function UserDashboard() {
             <Card className="p-6">
               <h3 className="text-sm font-semibold text-white mb-4">Application Details</h3>
               <div className="space-y-3 text-sm">
-                <div className="flex justify-between"><span className="text-zinc-500">Division</span><span className="text-zinc-300">{app.division_name}</span></div>
+                <div className="flex justify-between"><span className="text-zinc-500">1st Priority</span><span className="text-zinc-300">{app.division_name}</span></div>
+                {app.division_name_2 && <div className="flex justify-between"><span className="text-zinc-500">2nd Priority</span><span className="text-zinc-300">{app.division_name_2}</span></div>}
+                {app.division_name_3 && <div className="flex justify-between"><span className="text-zinc-500">3rd Priority</span><span className="text-zinc-300">{app.division_name_3}</span></div>}
                 <div className="flex justify-between"><span className="text-zinc-500">Submitted</span><span className="text-zinc-300">{formatDate(app.submitted_at)}</span></div>
                 {app.reviewed_at && <div className="flex justify-between"><span className="text-zinc-500">Reviewed</span><span className="text-zinc-300">{formatDate(app.reviewed_at)}</span></div>}
                 {app.admin_note && <div className="flex justify-between"><span className="text-zinc-500">Admin Note</span><span className="text-zinc-300">{app.admin_note}</span></div>}

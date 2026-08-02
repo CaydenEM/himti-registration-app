@@ -16,12 +16,12 @@ Code and live database verification are green. PostgreSQL is connected to `himti
 | Login | The token was logged to the console; role casing sent admins to the wrong route. | The token is attached by one interceptor, sensitive debug logs are removed, and role routing uses the normalized role. |
 | Session state | A stale `localStorage.user` was trusted without checking the JWT. | Startup calls `GET /auth/me`; expired/invalid sessions are cleared before protected routes render. |
 | Profile | Saving only changed local browser state after a fake delay. | All editable profile fields call `PATCH /users/me`, then refresh shared auth state from the returned database record. |
-| Application form | Requested GPA, LINE ID, three division priorities, a CV URL, and file upload even though no backend columns/endpoints existed for them. It ignored the divisions returned by the API. | Uses live divisions and only the fields accepted/stored by the backend. New applications use `POST /applications`; pending edits use `PATCH /applications/me`. |
+| Application form | Originally requested GPA, LINE ID, three division priorities, CV, and commitment documents without persisting most of them; it also used hardcoded division UUIDs. | Restored the five-section workflow with live divisions. GPA, LINE ID, three distinct priorities and reasons, CV URL, commitment-letter URL, answers, and links now persist through `POST /applications` and `PATCH /applications/me`. |
 | Application updates | The UI linked to an update page, but the page blocked every pending application. | Pending applications are prefilled and editable; reviewed applications remain read-only. |
 | Optional values | Clearing an optional profile/application value could not clear the database column because SQL used `COALESCE`. | Repository updates distinguish omitted values from explicit `null`, so optional fields can be cleared. |
 | User dashboard | A missing application produced noisy 404 errors, while a server outage could be displayed as “No Application Yet.” | A new user receives `200` with `data: null`; outages still get a retry state, and simultaneous development requests are deduplicated. |
 | Admin search | Typing did not reliably make a new request, and request errors were swallowed. | Search is debounced, page state resets correctly, and failed requests show a toast. |
-| Admin review access | Applicant details were accessible only by clicking the applicant's name. | Every table row has a rightmost **Review CV** button that opens the complete applicant review modal. |
+| Admin review access | Applicant details were accessible only by clicking the applicant's name. | Every table row has a rightmost **Review CV** control that opens the submitted CV; full application details show all priorities, reasons, and document links. |
 | Validation | Application division IDs accepted arbitrary mock strings. Validation field paths were awkward for forms. | Division IDs must be UUIDs and validation errors expose frontend field names. |
 | Migration | `npm run migrate` looked in `backend/migrations`, which did not exist. A second duplicate migrator had no migration tracking. | The supported migrator reads `src/database/migrations`, records applied files, and the initial SQL safely tolerates an existing schema. |
 | Database diagnostics | A bad URL could hang without a useful explanation, while migration and seed commands printed raw stack traces. | Connection timeout/SSL settings are explicit, and database, migration, and seed commands explain rejected credentials concisely. |
@@ -104,12 +104,13 @@ The tests create uniquely named records and remove only their own records afterw
 
 - Database: `himti_registration`
 - Schema: `public`
-- Seeded users retained: 2
-- Divisions retained
+- Users: 2 (`admin@himti.id` and `user@binus.ac.id`)
+- Active divisions: 8
 - Submitted applications: 0
+- Applied migration records: 2 (`001_initial_schema.sql` and `002_expand_application_sections.sql`)
 - `GET /api/v1/applications/me` returns `200` with `data: null` for a user without an application
 
-The single existing application was deleted at the user's request. It is not recoverable without a PostgreSQL backup. New frontend submissions will be stored in `public.himti_applications`.
+The database was fully reset on 2 August 2026 by dropping the application tables and replaying both migrations. Seed data was then restored for the eight active divisions and the requested admin/applicant demo accounts. No application was seeded, so both accounts start with a clean application state. A pre-reset SQL backup is retained under the ignored `backend/backups/` directory.
 
 ## Documentation and repository hygiene
 
