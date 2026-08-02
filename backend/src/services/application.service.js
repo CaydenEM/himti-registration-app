@@ -28,11 +28,7 @@ class ApplicationService {
   }
 
   async getMyApplication(userId) {
-    const application = await applicationRepository.findByUserId(userId);
-    if (!application) {
-      throw new ApiError(404, 'Application not found.', 'APPLICATION_NOT_FOUND');
-    }
-    return application;
+    return (await applicationRepository.findByUserId(userId)) || null;
   }
 
   async updateMyApplication(userId, updateData) {

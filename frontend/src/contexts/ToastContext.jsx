@@ -1,9 +1,7 @@
-import { createContext, useContext, useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { cn } from '../utils/cn'
 import { X, CheckCircle2, AlertCircle } from 'lucide-react'
-import { useEffect } from 'react'
-
-const ToastContext = createContext(null)
+import ToastContext from './toast-context'
 
 let toastId = 0
 
@@ -22,8 +20,13 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }, [])
 
+  const value = useMemo(() => ({
+    success: (message) => add(message, 'success'),
+    error: (message) => add(message, 'error'),
+  }), [add])
+
   return (
-    <ToastContext.Provider value={{ add }}>
+    <ToastContext.Provider value={value}>
       {children}
       <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none">
         {toasts.map((t) => (
@@ -53,13 +56,4 @@ export function ToastProvider({ children }) {
       </div>
     </ToastContext.Provider>
   )
-}
-
-export function useToast() {
-  const ctx = useContext(ToastContext)
-  if (!ctx) throw new Error('useToast must be within ToastProvider')
-  return {
-    success: (msg) => ctx.add(msg, 'success'),
-    error: (msg) => ctx.add(msg, 'error'),
-  }
 }

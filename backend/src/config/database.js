@@ -3,11 +3,13 @@ const env = require('./env');
 
 const pool = new Pool({
   connectionString: env.DATABASE_URL,
+  connectionTimeoutMillis: env.DATABASE_CONNECTION_TIMEOUT_MS,
+  ssl: env.DATABASE_SSL ? { rejectUnauthorized: false } : false,
+  allowExitOnIdle: true,
 });
 
 pool.on('error', (err) => {
   console.error('unexpected error on idle pg client', err);
-  process.exit(-1);
 });
 
 module.exports = {

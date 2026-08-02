@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate, Link } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import useAuth from '../hooks/useAuth'
 import { cn } from '../utils/cn'
 import {
   LayoutDashboard,

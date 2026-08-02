@@ -4,15 +4,19 @@ SET search_path TO public;
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
-CREATE TYPE user_role AS ENUM ('APPLICANT', 'ADMIN');
+DO $$ BEGIN
+    CREATE TYPE user_role AS ENUM ('APPLICANT', 'ADMIN');
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TYPE application_status AS ENUM (
-    'PENDING',
-    'ACCEPTED',
-    'REJECTED'
-);
+DO $$ BEGIN
+    CREATE TYPE application_status AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED');
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     full_name VARCHAR(100) NOT NULL,
     nim VARCHAR(30) UNIQUE NOT NULL,
@@ -29,7 +33,7 @@ CREATE TABLE users (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE divisions (
+CREATE TABLE IF NOT EXISTS divisions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(100) UNIQUE NOT NULL,
     description TEXT,
@@ -37,7 +41,7 @@ CREATE TABLE divisions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE himti_applications (
+CREATE TABLE IF NOT EXISTS himti_applications (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     division_id UUID NOT NULL REFERENCES divisions(id),
@@ -58,8 +62,8 @@ CREATE TABLE himti_applications (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_users_nim ON users(nim);
-CREATE INDEX idx_applications_status ON himti_applications(status);
-CREATE INDEX idx_applications_division ON himti_applications(division_id);
-CREATE INDEX idx_applications_submitted ON himti_applications(submitted_at);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_nim ON users(nim);
+CREATE INDEX IF NOT EXISTS idx_applications_status ON himti_applications(status);
+CREATE INDEX IF NOT EXISTS idx_applications_division ON himti_applications(division_id);
+CREATE INDEX IF NOT EXISTS idx_applications_submitted ON himti_applications(submitted_at);

@@ -1,102 +1,96 @@
-import { createContext, useContext, useState } from 'react'
-import { loginAccount, getMe } from '../services/api'
+import { useCallback, useEffect, useState } from 'react'
+import { getMe, loginAccount } from '../services/api'
+import AuthContext from './auth-context'
 
-const AuthContext = createContext(null)
+function toClientUser(profile) {
+  return {
+    id: profile.id,
+    name: profile.full_name,
+    email: profile.email,
+    nim: profile.nim,
+    role: profile.role === 'ADMIN' ? 'admin' : 'user',
+    phone: profile.phone,
+    studyProgram: profile.study_program,
+    intakeYear: profile.intake_year,
+    campus: profile.campus,
+    instagramUsername: profile.instagram_username,
+  }
+}
 
-const DEMO_USERS = [
-  { email: 'admin@himti.id', password: 'admin123', name: 'Admin HIMTI', nim: '2900000000', role: 'admin', phone: '081234567890', studyProgram: 'Computer Science', intakeYear: 2022, campus: 'BINUS Anggrek' },
-  { email: 'user@binus.ac.id', password: 'user123', name: 'User Binus', nim: '2902000009', role: 'user', phone: '081234567891', studyProgram: 'Informatics', intakeYear: 2024, campus: 'BINUS Anggrek' },
-]
-
-function mockLogin(email, password) {
-  const found = DEMO_USERS.find((u) => u.email === email && u.password === password)
-  if (!found) throw new Error('Invalid email or password')
-  const { password: _, ...userData } = found
-  return userData
+function readStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem('user'))
+  } catch {
+    localStorage.removeItem('user')
+    return null
+  }
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem('user')
-    return stored ? JSON.parse(stored) : null
-  })
+  const [user, setUser] = useState(readStoredUser)
+  const [authReady, setAuthReady] = useState(false)
+
+  const logout = useCallback(() => {
+    setUser(null)
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+  }, [])
+
+  const storeProfile = useCallback((profile) => {
+    const userData = toClientUser(profile)
+    setUser(userData)
+    localStorage.setItem('user', JSON.stringify(userData))
+    return userData
+  }, [])
+
+  useEffect(() => {
+    const restoreSession = async () => {
+      if (!localStorage.getItem('token')) {
+        logout()
+        setAuthReady(true)
+        return
+      }
+
+      try {
+        storeProfile(await getMe())
+      } catch {
+        logout()
+      } finally {
+        setAuthReady(true)
+      }
+    }
+
+    const handleUnauthorized = () => logout()
+    window.addEventListener('auth:unauthorized', handleUnauthorized)
+    restoreSession()
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized)
+  }, [logout, storeProfile])
 
   const login = async (email, password) => {
+    const { token } = await loginAccount({ email, password })
+    if (!token) throw new Error('The server did not return an authentication token.')
+
+    localStorage.setItem('token', token)
     try {
-      const { token } = await loginAccount({  email,  password,})
-  
-      if (!token || typeof token !== 'string') {
-        throw new Error('No valid authentication token was returned')
-      }
-  
-      localStorage.setItem('token',token)
-  
-      console.log('Token saved:',localStorage.getItem('token')  ? 'YES'  : 'NO')
-  
-      console.log('Token before getMe:',  localStorage.getItem('token')  ? 'YES'  : 'NO')
-      
-      const profile = await getMe()
-      
-      console.log('getMe succeeded')
-  
-      const userData = {
-        id: profile.id,
-        name: profile.full_name,
-        email: profile.email,
-        nim: profile.nim,
-        role:
-          profile.role === 'ADMIN'
-            ? 'admin'
-            : 'user',
-        phone: profile.phone,
-        studyProgram:
-          profile.study_program,
-        intakeYear:
-          profile.intake_year,
-        campus: profile.campus,
-      }
-  
-      setUser(userData)
-  
-      localStorage.setItem('user',JSON.stringify(userData))
-  
-      return userData
+      return storeProfile(await getMe())
     } catch (error) {
-      console.error(
-        'LOGIN FAILED:',
-        error
-      )
-    
-      console.log(
-        'Token after login error:',
-        localStorage.getItem('token')
-      )
-    
+      logout()
       throw error
     }
   }
 
-  const logout = () => {
-    setUser(null)
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-  }
-
-  const updateProfile = (data) => {
-    const updated = { ...user, ...data }
-    setUser(updated)
-    localStorage.setItem('user', JSON.stringify(updated))
-  }
-
   return (
-    <AuthContext.Provider value={{ user, login, logout, isAuth: !!user, updateProfile }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        login,
+        logout,
+        isAuth: Boolean(user),
+        authReady,
+        updateProfile: storeProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )
-}
-
-export const useAuth = () => {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be within AuthProvider')
-  return ctx
 }

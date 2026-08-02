@@ -3,8 +3,9 @@ const path = require('path');
 const { pool } = require('../src/config/database');
 
 async function runMigrations() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     await client.query('BEGIN');
     
     // init migrations table
@@ -16,7 +17,7 @@ async function runMigrations() {
       );
     `);
 
-    const migrationsDir = path.join(__dirname, '../migrations');
+    const migrationsDir = path.join(__dirname, '../src/database/migrations');
     const files = fs.readdirSync(migrationsDir).filter(f => f.endsWith('.sql')).sort();
 
     for (const file of files) {
@@ -35,12 +36,16 @@ async function runMigrations() {
     await client.query('COMMIT');
     console.log('all migrations ran successfully.');
   } catch (error) {
-    await client.query('ROLLBACK');
-    console.error('migration failed:', error);
-    process.exit(1);
+    if (client) await client.query('ROLLBACK');
+    if (error.code === '28P01') {
+      console.error('Migration failed: PostgreSQL rejected the username/password in DATABASE_URL.');
+    } else {
+      console.error('Migration failed:', error.message);
+    }
+    process.exitCode = 1;
   } finally {
-    client.release();
-    pool.end();
+    if (client) client.release();
+    await pool.end();
   }
 }
 

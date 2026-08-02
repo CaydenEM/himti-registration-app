@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useLocation, NavLink } from 'react-router-dom'
 import { getAdminStats, getAdminApplications, getAdminApplicationDetail, updateApplicationStatus } from '../services/api'
 import Card from '../components/Card'
@@ -7,10 +7,10 @@ import Button from '../components/Button'
 import { PageSpinner } from '../components/Spinner'
 import Skeleton from '../components/Skeleton'
 import Sidebar from '../components/Sidebar'
-import { useToast } from '../contexts/ToastContext'
+import useToast from '../hooks/useToast'
 import { cn } from '../utils/cn'
 import { formatDate } from '../utils/format'
-import { LayoutDashboard, Users, Search, Clock, CheckCircle, XCircle, ChevronLeft, ChevronRight, X, ExternalLink, AlertTriangle } from 'lucide-react'
+import { LayoutDashboard, Users, Search, Clock, CheckCircle, XCircle, ChevronLeft, ChevronRight, X, ExternalLink, AlertTriangle, FileText } from 'lucide-react'
 
 const statusBadge = {
   PENDING: { label: 'Pending', variant: 'warning' },
@@ -31,38 +31,49 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [actionId, setActionId] = useState(null)
   const [pagination, setPagination] = useState(null)
   const [detailApp, setDetailApp] = useState(null)
   const [confirmAction, setConfirmAction] = useState(null)
 
-  useEffect(() => { loadData() }, [page, statusFilter])
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
       const [statsData, appsData] = await Promise.all([
         getAdminStats(),
-        getAdminApplications({ page, limit: 10, search: search || undefined, status: statusFilter || undefined }),
+        getAdminApplications({ page, limit: 10, search: searchQuery || undefined, status: statusFilter || undefined }),
       ])
       setStats(statsData)
       setApplications(appsData.items)
       setPagination(appsData.pagination)
-    } catch {} finally { setLoading(false) }
-  }
+    } catch (error) {
+      toast.error(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [page, searchQuery, statusFilter, toast])
+
+  useEffect(() => { loadData() }, [loadData])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPage(1)
+      setSearchQuery(search.trim())
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [search])
 
   const handleAction = async (id, status) => {
     setActionId(id)
     try {
       await updateApplicationStatus(id, { status })
       toast.success(`Application ${status.toLowerCase()}`)
-      loadData()
+      await loadData()
       setDetailApp(null)
     } catch (err) { toast.error(err.message) } finally { setActionId(null); setConfirmAction(null) }
   }
-
-  useEffect(() => { setPage(1) }, [search])
 
   const openDetail = async (id) => {
     try {
@@ -120,7 +131,7 @@ export default function AdminDashboard() {
               <Card className="overflow-hidden">
                 {loading ? <Skeleton rows={3} /> :
                 <ApplicantsTable applications={applications.filter((a) => a.status === 'PENDING').slice(0, 5)}
-                  actionId={actionId} onAction={setConfirmAction} onView={openDetail} compact />
+                  onAction={setConfirmAction} onView={openDetail} compact />
                 }
               </Card>
             </>
@@ -143,7 +154,7 @@ export default function AdminDashboard() {
               </div>
               <Card className="overflow-hidden">
                 {loading ? <Skeleton rows={5} /> :
-                <ApplicantsTable applications={applications} actionId={actionId} onAction={setConfirmAction} onView={openDetail} />
+                <ApplicantsTable applications={applications} onAction={setConfirmAction} onView={openDetail} />
                 }
                 {pagination?.totalPages > 1 && (
                   <div className="px-4 py-3 border-t border-white/[6%] flex items-center justify-between text-xs text-zinc-600">
@@ -262,7 +273,7 @@ function LinkRow({ label, url }) {
   )
 }
 
-function ApplicantsTable({ applications, actionId, onAction, onView, compact }) {
+function ApplicantsTable({ applications, onAction, onView, compact }) {
   if (applications.length === 0) return <div className="p-8 text-center text-zinc-500">No applications found</div>
 
   return (
@@ -275,16 +286,17 @@ function ApplicantsTable({ applications, actionId, onAction, onView, compact }) 
             {!compact && <th className="text-left text-xs font-medium text-zinc-500 uppercase tracking-wider px-4 py-3 hidden sm:table-cell">Division</th>}
             {!compact && <th className="text-left text-xs font-medium text-zinc-500 uppercase tracking-wider px-4 py-3 hidden md:table-cell">Status</th>}
             <th className="text-center text-xs font-medium text-zinc-500 uppercase tracking-wider px-4 py-3">Action</th>
+            <th className="text-right text-xs font-medium text-zinc-500 uppercase tracking-wider px-4 py-3 whitespace-nowrap">Review CV</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-white/[4%]">
           {applications.map((a) => (
             <tr key={a.application_id} className="hover:bg-white/[2%] transition-colors">
               <td className="px-4 py-3.5">
-                <button onClick={() => onView(a.application_id)} className="text-left">
-                  <p className="text-white font-medium hover:text-zinc-200 transition-colors">{a.full_name}</p>
+                <div className="text-left">
+                  <p className="text-white font-medium">{a.full_name}</p>
                   <p className="text-xs text-zinc-500">{a.email}</p>
-                </button>
+                </div>
               </td>
               <td className="px-4 py-3.5 text-zinc-400 font-mono text-xs">{a.nim}</td>
               {!compact && <td className="px-4 py-3.5 text-zinc-400 hidden sm:table-cell">{a.division_name}</td>}
@@ -304,6 +316,11 @@ function ApplicantsTable({ applications, actionId, onAction, onView, compact }) 
                     {a.status === 'ACCEPTED' ? 'Approved' : 'Rejected'}
                   </span>
                 )}
+              </td>
+              <td className="px-4 py-3.5 text-right">
+                <Button size="sm" variant="secondary" onClick={() => onView(a.application_id)}>
+                  <FileText className="h-3.5 w-3.5" /> Review CV
+                </Button>
               </td>
             </tr>
           ))}

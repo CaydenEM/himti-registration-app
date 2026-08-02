@@ -3,8 +3,9 @@ const path = require('path');
 const { pool } = require('../src/config/database');
 
 async function runSeeds() {
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     const seedsDir = path.join(__dirname, '../src/database/seeds');
     const files = fs.readdirSync(seedsDir).filter(f => f.endsWith('.js')).sort();
 
@@ -17,11 +18,15 @@ async function runSeeds() {
 
     console.log('all seeds ran successfully.');
   } catch (error) {
-    console.error('seed failed:', error);
-    process.exit(1);
+    if (error.code === '28P01') {
+      console.error('Seed failed: PostgreSQL rejected the username/password in DATABASE_URL.');
+    } else {
+      console.error('Seed failed:', error.message);
+    }
+    process.exitCode = 1;
   } finally {
-    client.release();
-    pool.end();
+    if (client) client.release();
+    await pool.end();
   }
 }
 

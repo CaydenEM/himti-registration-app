@@ -4,7 +4,7 @@ import { registerAccount } from '../services/api'
 import Card from '../components/Card'
 import Input from '../components/Input'
 import Button from '../components/Button'
-import { useToast } from '../contexts/ToastContext'
+import useToast from '../hooks/useToast'
 import { UserPlus, ArrowLeft } from 'lucide-react'
 
 const CAMPUSES = ['BINUS Kemanggisan', 'BINUS Alam Sutra', 'BINUS Bekasi', 'BINUS Bandung', 'BINUS Semarang', 'BINUS Malang']
@@ -53,6 +53,9 @@ export default function Register() {
       toast.success('Account registered! Please sign in.')
       navigate('/login')
     } catch (err) {
+      if (err.errors?.length) {
+        setErrors(err.errors.reduce((all, item) => ({ ...all, [item.field]: item.message }), {}))
+      }
       toast.error(err.message)
     } finally {
       setLoading(false)

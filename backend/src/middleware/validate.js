@@ -9,9 +9,9 @@ const validate = (schema) => (req, res, next) => {
       params: req.params || {},
     });
 
-    req.body = validData.body;
-    req.query = validData.query;
-    req.params = validData.params;
+    if (validData.body) req.body = validData.body;
+    if (validData.query) Object.assign(req.query, validData.query);
+    if (validData.params) Object.assign(req.params, validData.params);
 
     next();
   } catch (error) {
@@ -19,7 +19,7 @@ const validate = (schema) => (req, res, next) => {
       const issues = error.issues || error.errors || [];
 
       const formattedErrors = issues.map((err) => ({
-        field: err.path.join('.'),
+        field: err.path.filter((part) => part !== 'body' && part !== 'query' && part !== 'params').join('.'),
         message: err.message,
       }));
 

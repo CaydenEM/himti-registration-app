@@ -1,5 +1,5 @@
-import { Link, useLocation } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { Link } from 'react-router-dom'
+import useAuth from '../hooks/useAuth'
 import { cn } from '../utils/cn'
 import {
   ChevronDown,
@@ -12,7 +12,6 @@ import {
 import { useState, useRef, useEffect } from 'react'
 
 export default function Navbar() {
-  const { pathname } = useLocation()
   const { user, isAuth, logout } = useAuth()
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const dropdownRef = useRef(null)

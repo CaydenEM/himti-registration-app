@@ -40,26 +40,16 @@ class AuthService {
     const user = await userRepository.findByEmail(email);
   
     if (!user) {
-      console.log('[DEBUG] Login failed: User not found for email:', email);
       throw new ApiError(401, 'Invalid email or password.', 'INVALID_CREDENTIALS');
     }
   
     if (!user.is_active) {
-      console.log('[DEBUG] Login failed: User account inactive:', user.id);
       throw new ApiError(403, 'User account is inactive.', 'FORBIDDEN');
     }
   
-    // Check if property name matches your DB schema (passwordHash vs password_hash)
-    const hashToCompare = user.password_hash || user.passwordHash;
-    
-    if (!hashToCompare) {
-      console.log('[DEBUG] Login failed: No password hash property on user object!', user);
-    }
-  
-    const isPasswordValid = await comparePassword(password, hashToCompare);
+    const isPasswordValid = await comparePassword(password, user.password_hash);
   
     if (!isPasswordValid) {
-      console.log('[DEBUG] Login failed: Password comparison returned false');
       throw new ApiError(401, 'Invalid email or password.', 'INVALID_CREDENTIALS');
     }
   

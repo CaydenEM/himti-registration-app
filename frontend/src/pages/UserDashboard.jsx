@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyApplication } from '../services/api'
-import { useAuth } from '../contexts/AuthContext'
 import { formatDate } from '../utils/format'
 import Card from '../components/Card'
 import Badge from '../components/Badge'
 import Button from '../components/Button'
 import { PageSpinner } from '../components/Spinner'
 import BackButton from '../components/BackButton'
-import { Building2, Clock, CheckCircle, XCircle, ArrowRight, Send } from 'lucide-react'
+import { Building2, Clock, CheckCircle, XCircle, AlertCircle, Send } from 'lucide-react'
 
 const statusConfig = {
   PENDING: { label: 'Pending', variant: 'warning', icon: Clock, desc: 'Your application is being reviewed by admin.' },
@@ -17,14 +16,14 @@ const statusConfig = {
 }
 
 export default function UserDashboard() {
-  const { user } = useAuth()
   const [app, setApp] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     getMyApplication()
       .then(setApp)
-      .catch(() => setApp(null))
+      .catch((requestError) => setError(requestError.message))
       .finally(() => setLoading(false))
   }, [])
 
@@ -46,7 +45,14 @@ export default function UserDashboard() {
           </p>
         </div>
 
-        {!app ? (
+        {error ? (
+          <Card className="p-12 text-center">
+            <AlertCircle className="h-8 w-8 text-red-400 mx-auto mb-4" />
+            <h2 className="text-lg font-semibold text-white mb-2">Could not load your application</h2>
+            <p className="text-sm text-zinc-500 mb-6">{error}</p>
+            <Button onClick={() => window.location.reload()}>Try Again</Button>
+          </Card>
+        ) : !app ? (
           <Card className="p-12 text-center">
             <div className="w-14 h-14 rounded-2xl bg-white/[6%] flex items-center justify-center mx-auto mb-4">
               <Building2 className="h-6 w-6 text-zinc-500" />

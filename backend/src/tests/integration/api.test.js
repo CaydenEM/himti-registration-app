@@ -1,20 +1,20 @@
 const request = require('supertest');
-const app = require('../../src/app');
-const { pool } = require('../../src/config/database');
+const app = require('../../app');
+const { pool } = require('../../config/database');
 const bcrypt = require('bcrypt');
-const env = require('../../src/config/env');
 
 describe('API Integration Tests', () => {
+  const testSuffix = Date.now();
+  const testDivisionName = `Test Division ${testSuffix}`;
   let applicantToken;
   let adminToken;
-  let adminId;
   let testDivisionId;
   let createdApplicationId;
 
   const testApplicant = {
     fullName: 'Test Applicant',
-    nim: `TEST-${Date.now()}`,
-    email: `test-${Date.now()}@example.com`,
+    nim: `TEST-${testSuffix}`,
+    email: `test-${testSuffix}@example.com`,
     phone: '081234567890',
     studyProgram: 'Computer Science',
     intakeYear: 2026,
@@ -24,25 +24,21 @@ describe('API Integration Tests', () => {
   };
 
   const testAdmin = {
-    email: `admin-${Date.now()}@himti.or.id`,
+    email: `admin-${testSuffix}@himti.or.id`,
     password: 'AdminPassword123'
   };
 
   beforeAll(async () => {
-    // clean test data
-    await pool.query("DELETE FROM himti_applications");
-    await pool.query("DELETE FROM divisions WHERE name = 'Test Division'");
-    await pool.query("DELETE FROM users");
-
     // create test division
     const divisionResult = await pool.query(
-      "INSERT INTO divisions (name, description) VALUES ('Test Division', 'For testing') RETURNING id"
+      'INSERT INTO divisions (name, description) VALUES ($1, $2) RETURNING id',
+      [testDivisionName, 'For integration testing']
     );
     testDivisionId = divisionResult.rows[0].id;
 
     // create test admin
     const passwordHash = await bcrypt.hash(testAdmin.password, 10);
-    const adminResult = await pool.query(
+    await pool.query(
       `INSERT INTO users (
         full_name, nim, email, phone, study_program, intake_year, campus, password_hash, role
       ) VALUES (
@@ -50,7 +46,7 @@ describe('API Integration Tests', () => {
       ) RETURNING id`,
       [
         'Test Admin',
-        `ADMIN-${Date.now()}`,
+        `ADMIN-${testSuffix}`,
         testAdmin.email,
         '080000000000',
         'Computer Science',
@@ -59,7 +55,6 @@ describe('API Integration Tests', () => {
         passwordHash
       ]
     );
-    adminId = adminResult.rows[0].id;
 
     // get admin token
     const res = await request(app)
@@ -69,9 +64,12 @@ describe('API Integration Tests', () => {
   });
 
   afterAll(async () => {
-    await pool.query("DELETE FROM himti_applications");
-    await pool.query("DELETE FROM divisions WHERE name = 'Test Division'");
-    await pool.query("DELETE FROM users");
+    await pool.query('DELETE FROM users WHERE email = ANY($1::text[])', [
+      [testApplicant.email, testAdmin.email],
+    ]);
+    if (testDivisionId) {
+      await pool.query('DELETE FROM divisions WHERE id = $1', [testDivisionId]);
+    }
   });
 
   describe('1. Health Check', () => {
@@ -152,7 +150,7 @@ describe('API Integration Tests', () => {
       const res = await request(app).get('/api/v1/divisions');
       expect(res.statusCode).toEqual(200);
       expect(res.body.data.length).toBeGreaterThan(0);
-      expect(res.body.data.some(d => d.name === 'Test Division')).toBe(true);
+      expect(res.body.data.some(d => d.name === testDivisionName)).toBe(true);
     });
   });
 
@@ -163,6 +161,16 @@ describe('API Integration Tests', () => {
       relevantSkills: "JavaScript, React",
       timeCommitmentAgreed: true
     };
+
+    it('should return an empty result before an application is submitted', async () => {
+      const res = await request(app)
+        .get('/api/v1/applications/me')
+        .set('Authorization', `Bearer ${applicantToken}`);
+
+      expect(res.statusCode).toEqual(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toBeNull();
+    });
 
     it('should successfully submit HIMTI application', async () => {
       const res = await request(app)

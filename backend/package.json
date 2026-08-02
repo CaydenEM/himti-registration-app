@@ -1,7 +1,7 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
+  "description": "REST API for the HIMTI membership application portal",
   "main": "index.js",
   "scripts": {
     "dev": "nodemon src/server.js",
@@ -13,8 +13,6 @@
     "migrate": "node scripts/migrate.js",
     "migrate:down": "node scripts/migrate-down.js",
     "seed": "node scripts/seed.js",
-    "db:migrate": "node src/database/migrate.js",
-    "db:seed": "node src/database/seed.js",
     "db:test": "node src/database/testConnection.js",
     "db:backup": "node scripts/backup.js"
   },

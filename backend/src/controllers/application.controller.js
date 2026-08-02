@@ -20,7 +20,9 @@ class ApplicationController {
     
     res.status(200).json({
       success: true,
-      message: 'Application retrieved successfully.',
+      message: application
+        ? 'Application retrieved successfully.'
+        : 'No application has been submitted yet.',
       data: application
     });
   });

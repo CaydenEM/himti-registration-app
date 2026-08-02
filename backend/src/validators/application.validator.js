@@ -2,10 +2,7 @@ const { z } = require('zod');
 
 const submitApplicationSchema = z.object({
   body: z.object({
-    // 🛠️ Changed from z.string().uuid() to z.string() to allow mock IDs like 'div-1'
-    divisionId: z.string({
-      required_error: 'Division ID is required',
-    }),
+    divisionId: z.string().uuid('Division ID must be a valid UUID'),
     motivation: z.string().min(10).max(1000),
     reasonForJoining: z.string().min(10).max(1000),
     relevantSkills: z.string().min(3).max(1000),
@@ -22,11 +19,8 @@ const submitApplicationSchema = z.object({
 
 const updateApplicationSchema = z.object({
   body: z.object({
-    // 🛠️ Changed from z.string().uuid() to z.string()
-    divisionId: z.string().optional(),
-    // 🛠️ Lowered min length from 20 to 10
+    divisionId: z.string().uuid('Division ID must be a valid UUID').optional(),
     motivation: z.string().min(10).max(1000).optional(),
-    // 🛠️ Lowered min length from 20 to 10
     reasonForJoining: z.string().min(10).max(1000).optional(),
     relevantSkills: z.string().min(3).max(1000).optional(),
     organizationalExperience: z.string().max(1000).optional().nullable(),

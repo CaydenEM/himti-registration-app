@@ -1,5 +1,5 @@
 module.exports = {
   testEnvironment: 'node',
-  setupFilesAfterEnv: ['./tests/integration/setup.js'],
+  setupFilesAfterEnv: ['./src/tests/integration/setup.js'],
   clearMocks: true,
 };

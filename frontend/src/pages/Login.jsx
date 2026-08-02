@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
+import useAuth from '../hooks/useAuth'
 import Card from '../components/Card'
 import Input from '../components/Input'
 import Button from '../components/Button'
@@ -13,6 +13,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -24,7 +25,8 @@ export default function Login() {
     setLoading(true)
     try {
       const userData = await login(email, password)
-      navigate(userData.role === 'ADMIN' ? '/admin' : '/')
+      const requestedPath = location.state?.from?.pathname
+      navigate(requestedPath || (userData.role === 'admin' ? '/admin' : '/dashboard'), { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {

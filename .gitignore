@@ -1,26 +1,63 @@
-# Node.js dependencies
-node_modules/
+# Dependencies
+**/node_modules/
+.pnp
+.pnp.js
 
-# Environment variables and secrets
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+# Environment files and secrets
+**/.env
+**/.env.*
+!**/.env.example
 
-# Build output
-dist/
-build/
+# Build and test output
+**/dist/
+**/build/
+**/coverage/
+**/.nyc_output/
+**/.vite/
+**/*.tsbuildinfo
 
-# Log files
+# Logs and runtime files
+**/logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.pid
+*.pid.lock
 
-# Operating system files
+# Tool caches
+**/.cache/
+**/.parcel-cache/
+**/.eslintcache
+**/.stylelintcache
+**/.npm/
+
+# Database backups (migration SQL remains tracked)
+**/backups/
+*.backup
+*.dump
+
+# Editors and IDEs
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Operating-system files
 .DS_Store
 Thumbs.db
+Desktop.ini
 
-# VS Code settings
-.vscode/
+# Diagnostic reports and package archives
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+*.tgz
+
+# Local planning/specification documents
+/FULLSPEC.md
+/MVP.md

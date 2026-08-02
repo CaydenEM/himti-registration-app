@@ -39,7 +39,8 @@ class ApplicationRepository {
       `SELECT 
         a.id, a.motivation, a.reason_for_joining, a.relevant_skills,
         a.organizational_experience, a.portfolio_url, a.linkedin_url, a.github_url,
-        a.additional_notes, a.status, a.admin_note, a.submitted_at, a.reviewed_at,
+        a.additional_notes, a.time_commitment_agreed, a.status, a.admin_note,
+        a.submitted_at, a.reviewed_at,
         d.id as division_id, d.name as division_name
        FROM himti_applications a
        JOIN divisions d ON a.division_id = d.id
@@ -50,38 +51,38 @@ class ApplicationRepository {
   }
 
   async updatePendingApplication(id, updateData) {
-    const {
-      divisionId,
-      motivation,
-      reasonForJoining,
-      relevantSkills,
-      organizationalExperience,
-      portfolioUrl,
-      linkedinUrl,
-      githubUrl,
-      additionalNotes,
-    } = updateData;
+    const fieldMap = {
+      divisionId: 'division_id',
+      motivation: 'motivation',
+      reasonForJoining: 'reason_for_joining',
+      relevantSkills: 'relevant_skills',
+      organizationalExperience: 'organizational_experience',
+      portfolioUrl: 'portfolio_url',
+      linkedinUrl: 'linkedin_url',
+      githubUrl: 'github_url',
+      additionalNotes: 'additional_notes',
+    };
+    const updates = Object.entries(fieldMap)
+      .filter(([key]) => updateData[key] !== undefined);
+
+    if (updates.length === 0) {
+      return this.findById(id);
+    }
+
+    const values = updates.map(([key]) => updateData[key]);
+    const assignments = updates
+      .map(([, column], index) => `${column} = $${index + 1}`)
+      .join(',\n         ');
+    values.push(id);
 
     const result = await pool.query(
       `UPDATE himti_applications
        SET
-         division_id = COALESCE($1, division_id),
-         motivation = COALESCE($2, motivation),
-         reason_for_joining = COALESCE($3, reason_for_joining),
-         relevant_skills = COALESCE($4, relevant_skills),
-         organizational_experience = COALESCE($5, organizational_experience),
-         portfolio_url = COALESCE($6, portfolio_url),
-         linkedin_url = COALESCE($7, linkedin_url),
-         github_url = COALESCE($8, github_url),
-         additional_notes = COALESCE($9, additional_notes),
+         ${assignments},
          updated_at = CURRENT_TIMESTAMP
-       WHERE id = $10 AND status = 'PENDING'
+       WHERE id = $${values.length} AND status = 'PENDING'
        RETURNING id, status, updated_at`,
-      [
-        divisionId, motivation, reasonForJoining, relevantSkills,
-        organizationalExperience, portfolioUrl, linkedinUrl, githubUrl,
-        additionalNotes, id
-      ]
+      values
     );
 
     return result.rows[0];

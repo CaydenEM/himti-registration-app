@@ -1,7 +1,7 @@
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
 
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   let { statusCode, message, code, errors } = err;
 
   // fallback for non-apierror instances
@@ -29,7 +29,8 @@ const errorHandler = (err, req, res, next) => {
   };
 
   if (env.NODE_ENV !== 'test') {
-    console.error(`[Error] ${statusCode} - ${message}`, err);
+    if (statusCode >= 500) console.error(`[Error] ${statusCode} - ${message}`, err);
+    else console.warn(`[Error] ${statusCode} - ${message}`);
   }
 
   res.status(statusCode).json(response);

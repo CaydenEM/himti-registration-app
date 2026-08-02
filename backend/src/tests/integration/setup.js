@@ -1,5 +1,5 @@
-const { pool } = require('../../src/config/database');
-const env = require('../../src/config/env');
+const { pool } = require('../../config/database');
+const env = require('../../config/env');
 
 beforeAll(async () => {
   // ensure test env to protect prod data

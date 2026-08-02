@@ -56,28 +56,36 @@ class UserRepository {
   }
 
   async updateProfile(id, updateData) {
-    const {
-      fullName,
-      phone,
-      studyProgram,
-      intakeYear,
-      campus,
-      instagramUsername,
-    } = updateData;
+    const fieldMap = {
+      fullName: 'full_name',
+      phone: 'phone',
+      studyProgram: 'study_program',
+      intakeYear: 'intake_year',
+      campus: 'campus',
+      instagramUsername: 'instagram_username',
+    };
+    const updates = Object.entries(fieldMap)
+      .filter(([key]) => updateData[key] !== undefined);
+
+    if (updates.length === 0) {
+      return this.findById(id);
+    }
+
+    const values = updates.map(([key]) => updateData[key]);
+    const assignments = updates
+      .map(([, column], index) => `${column} = $${index + 1}`)
+      .join(',\n         ');
+    values.push(id);
 
     const result = await pool.query(
       `UPDATE users 
        SET 
-         full_name = COALESCE($1, full_name),
-         phone = COALESCE($2, phone),
-         study_program = COALESCE($3, study_program),
-         intake_year = COALESCE($4, intake_year),
-         campus = COALESCE($5, campus),
-         instagram_username = COALESCE($6, instagram_username),
+         ${assignments},
          updated_at = CURRENT_TIMESTAMP
-       WHERE id = $7
-       RETURNING id, full_name, nim, email, phone, study_program, intake_year, campus, instagram_username, updated_at`,
-      [fullName, phone, studyProgram, intakeYear, campus, instagramUsername, id]
+       WHERE id = $${values.length}
+       RETURNING id, full_name, nim, email, phone, study_program, intake_year, campus,
+         instagram_username, role, is_active, updated_at`,
+      values
     );
 
     return result.rows[0];
